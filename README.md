@@ -1,6 +1,6 @@
 # pihole-peek
 
-**Version 2.4.0** · Pi-hole v6 · MIT · [what changed](#versions)
+**Version 2.5.0** · Pi-hole v6 · MIT · [what changed](#versions)
 
 Ask the **Pi-hole v6 REST API** what a device on your network talks to, grouped by domain: the
 smart TV that phones home, the phone with an ad SDK, the IoT box that never goes quiet. Export it
@@ -482,7 +482,8 @@ So a cron job can tell "nothing matched" from "the Pi-hole is down".
 
 | Version | What changed |
 |---|---|
-| **2.4.0** | `--client-names` shows each client's DHCP/DNS name in place of its address, falling back to the address for a client the Pi-hole cannot name. Off by default. Rows stay grouped by address, so two unnamed clients stay apart. Thanks to [@gbarwis](https://github.com/gbarwis). |
+| **2.5.0** | `pihole-peek-gui.py`, a window over the Python script for Linux, macOS and Windows: the same options as a form, in English, Italian, German, French or Spanish. It reads nothing itself — it runs `pihole-peek.py` and shows the bytes it wrote. Neither command line changed. |
+| 2.4.0 | `--client-names` shows each client's DHCP/DNS name in place of its address, falling back to the address for a client the Pi-hole cannot name. Off by default. Rows stay grouped by address, so two unnamed clients stay apart. Thanks to [@gbarwis](https://github.com/gbarwis). |
 | 2.3.1 | `pihole-peek.py` no longer stops on a byte that is not valid UTF-8, which FTL can log for a malformed query and which used to end a whole run. The byte becomes `U+FFFD`, as `jq` has always done for the bash script. Thanks to [@gbarwis](https://github.com/gbarwis). |
 | 2.3.0 | `pihole-peek.py`, a Python port that needs no `jq` and runs on Windows. Four fixes in the bash script: a stable row order on every `awk`, `-f count` three times faster, the environment winning over the config file as documented, and `categories.local` winning for colours and wording as it already did for rules. |
 | 2.2.0 | Reads the whole window. Earlier versions stopped at the 10000 queries the API returns per request and reported the short total in silence. |
