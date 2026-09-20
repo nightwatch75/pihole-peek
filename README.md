@@ -8,7 +8,7 @@ as a table, a domain list, CSV, JSON, or a self-contained **HTML report** with l
 sortable columns and a per-domain look-up.
 
 Two scripts, `pihole-peek` (bash) and `pihole-peek.py` (Python 3.8, no dependencies). Same options,
-same output.
+same output. A third, `pihole-peek-gui.py`, puts the same options in a window.
 
 ## Quickstart
 
@@ -27,7 +27,7 @@ $EDITOR config                 # PIHOLE_URL="http://192.0.2.10"
 ```
 
 Open the `.html` in a browser. No `jq` on this machine? Use `./pihole-peek.py` instead — same
-options, only Python needed.
+options, only Python needed. Would rather click than type? `./pihole-peek-gui.py`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.png">
@@ -59,7 +59,8 @@ A Pi-hole v6, and one of:
   Unix already ships.
 - **`pihole-peek.py`** — Python 3.8+, standard library only.
 
-[Which one to pick](#two-implementations-one-behaviour).
+[Which one to pick](#two-implementations-one-behaviour). For the window, `pihole-peek-gui.py` also
+needs **tkinter** — see [A window instead of flags](#a-window-instead-of-flags).
 
 **Tested on Pi-hole core v6.4.3 with FTL v6.7.** Other 6.x builds should work; if one does not,
 open an issue with `pihole-peek -f raw | jq '.queries[0]'` and `/api/info/version`.
@@ -101,6 +102,46 @@ purpose — with `-f raw` the bash script pipes the answer through `jq`, which r
 Pick Python for the easy install, for Windows, or to spend less CPU. Pick bash for the smaller
 memory floor on a tiny box. Neither is faster end to end: the Pi-hole needs about eleven seconds to
 hand over a week of queries, and that is most of the wait either way.
+
+## A window instead of flags
+
+`pihole-peek-gui.py` is a front end for `pihole-peek.py`: the same options as a form, on Linux,
+macOS and Windows.
+
+```sh
+./pihole-peek-gui.py           # on Windows: py pihole-peek-gui.py
+```
+
+<img alt="The window: the Pi-hole, the client, the time window and the format as a form, with the report below"
+     src="docs/gui.png" width="760">
+
+It reports nothing of its own. It builds a command line, runs `pihole-peek.py` and shows what came
+back, so the file you save holds the bytes a shell redirect would have written. The command it is
+about to run is spelled out along the bottom of the form, with a **Copy** button next to it: the
+window is also a way to learn the flags.
+
+- **List** asks the Pi-hole which clients it knows, and fills the box with them.
+- **Open in browser** shows an HTML report without saving it first.
+- The password never reaches the command line; it goes to the script through the environment.
+- The form starts from your `config` file and then sends every field explicitly, so a default
+  client in that file cannot quietly narrow a report you asked for on every client.
+- A field that does not apply is greyed out rather than refused later: no alias without a client,
+  no hours once you give two dates.
+
+It needs **tkinter**. The Python installers for Windows and macOS bundle it; on Linux it is a
+separate package — `pacman -S tk`, `apt install python3-tk`, `dnf install python3-tkinter`.
+
+### The language of the window
+
+The form speaks **English, Italian, German, French and Spanish**, picked in the top right corner.
+It opens in the language of your system, and falls back to English for anything else. To pin it:
+
+```sh
+PIHOLE_PEEK_LANG=de ./pihole-peek-gui.py
+```
+
+What the flags themselves take — `count`, `html`, `blocked` and the rest — is never translated:
+the words in the form are the words the command line receives.
 
 ## Configuration
 
