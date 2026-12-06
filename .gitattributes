@@ -1,0 +1,6 @@
+# Check every text file out with LF, whatever core.autocrlf says. Git for
+# Windows turns autocrlf on by default, and with CRLF the bash script will
+# not start under WSL, and a config copied from config.example hands bash
+# values that end in a carriage return. Binary files are detected and left
+# alone.
+* text=auto eol=lf
