@@ -644,15 +644,18 @@ def bpad(s, width):
 
 
 def render_count(rows, byclient, client, status, window, out):
+    # an address fits in 16, a --client-names name or an IPv6 address may not:
+    # the CLIENT column grows to its longest value, in bytes as the shell counts
+    cw = max([16] + [len((r["client"] or "-").encode("utf-8")) for r in rows])
     if byclient:
-        out.write("%s %s %7s  %s\n" % (bpad("DOMAIN", 52), bpad("CLIENT", 16), "HITS", "LAST SEEN"))
+        out.write("%s %s %7s  %s\n" % (bpad("DOMAIN", 52), bpad("CLIENT", cw), "HITS", "LAST SEEN"))
     else:
         out.write("%s %7s  %s\n" % (bpad("DOMAIN", 52), "HITS", "LAST SEEN"))
     for r in rows:
         seen = fmt_epoch(str(r["last"]).split(".")[0])
         if byclient:
             out.write("%s %s %7s  %s\n"
-                      % (bpad(r["domain"], 52), bpad(r["client"] or "-", 16), r["hits"], seen))
+                      % (bpad(r["domain"], 52), bpad(r["client"] or "-", cw), r["hits"], seen))
         else:
             out.write("%s %7s  %s\n" % (bpad(r["domain"], 52), r["hits"], seen))
     ndom = len(set(r["domain"] for r in rows))
@@ -756,12 +759,16 @@ def main():
         if o["list_clients"]:
             doc = api.get("/stats/top_clients?count=1000&blocked=false")
             out = sys.stdout
-            out.write("CLIENT           NAME                           QUERIES\n")
-            for c in doc.get("clients") or []:
-                ip = c.get("ip") or ""
-                name = c.get("name") or "-"
-                out.write("%s%s%s%s%s\n" % (ip, " " * max(1, 17 - len(ip)),
-                                            name, " " * max(1, 31 - len(name)), c.get("count")))
+            clients = [(c.get("ip") or "", c.get("name") or "-", c.get("count"))
+                       for c in doc.get("clients") or []]
+            # each column is as wide as its longest value and a space, 17 and
+            # 31 at the least, so a long name or an IPv6 address stays in line
+            iw = max([17] + [len(ip) + 1 for ip, _, _ in clients])
+            nw = max([31] + [len(name) + 1 for _, name, _ in clients])
+            out.write("%s%s%s%sQUERIES\n" % ("CLIENT", " " * (iw - 6), "NAME", " " * (nw - 4)))
+            for ip, name, count in clients:
+                out.write("%s%s%s%s%s\n" % (ip, " " * (iw - len(ip)),
+                                            name, " " * (nw - len(name)), count))
             return 0
 
         want = resolve_status(o["status"])

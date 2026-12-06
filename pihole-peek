@@ -284,9 +284,15 @@ authenticate
 # --------------------------------------------------------------------------
 if [[ "$LIST_CLIENTS" == "1" ]]; then
     api_get "$API/stats/top_clients?count=1000&blocked=false" \
-        | jq -r '"CLIENT           NAME                           QUERIES",
-                 (.clients[] | [.ip, (if .name == "" then "-" else .name end), .count]
-                  | "\(.[0])\(" " * ([1, 17 - (.[0]|length)] | max))\(.[1])\(" " * ([1, 31 - (.[1]|length)] | max))\(.[2])")'
+        | jq -r '
+            # each column is as wide as its longest value and a space, 17 and
+            # 31 at the least, so a long name or an IPv6 address stays in line
+            def pad($s; $w): $s + " " * ($w - ($s|length));
+            [ .clients[] | [.ip, (if .name == "" then "-" else .name end), .count] ] as $c
+            | ([17, ($c[] | (.[0]|length) + 1)] | max) as $iw
+            | ([31, ($c[] | (.[1]|length) + 1)] | max) as $nw
+            | pad("CLIENT"; $iw) + pad("NAME"; $nw) + "QUERIES",
+              ($c[] | pad(.[0]; $iw) + pad(.[1]; $nw) + "\(.[2])")'
     exit 0
 fi
 
@@ -1218,8 +1224,11 @@ case "$FORMAT" in
     html_report
     ;;
   count)
+    # an address fits in 16, a --client-names name or an IPv6 address may not:
+    # the CLIENT column grows to its longest value, in bytes as printf counts
+    cw="$(jq '[16, (.[] | .client // "-" | utf8bytelength)] | max' <<<"$GROUPED")"
     if [[ "$BYCLIENT" == "true" ]]; then
-        printf '%-52s %-16s %7s  %s\n' "DOMAIN" "CLIENT" "HITS" "LAST SEEN"
+        printf '%-52s %-*s %7s  %s\n' "DOMAIN" "$cw" "CLIENT" "HITS" "LAST SEEN"
     else
         printf '%-52s %7s  %s\n' "DOMAIN" "HITS" "LAST SEEN"
     fi
@@ -1229,7 +1238,7 @@ case "$FORMAT" in
                   (.last | floor | strflocaltime("%Y-%m-%d %H:%M"))] | @tsv' <<<"$GROUPED" \
     | while IFS=$'\t' read -r d c n seen; do
           if [[ "$BYCLIENT" == "true" ]]; then
-              printf '%-52s %-16s %7s  %s\n' "$d" "$c" "$n" "$seen"
+              printf '%-52s %-*s %7s  %s\n' "$d" "$cw" "$c" "$n" "$seen"
           else
               printf '%-52s %7s  %s\n' "$d" "$n" "$seen"
           fi
