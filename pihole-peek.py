@@ -644,15 +644,18 @@ def bpad(s, width):
 
 
 def render_count(rows, byclient, client, status, window, out):
+    # an address fits in 16, a --client-names name or an IPv6 address may not:
+    # the CLIENT column grows to its longest value, in bytes as the shell counts
+    cw = max([16] + [len((r["client"] or "-").encode("utf-8")) for r in rows])
     if byclient:
-        out.write("%s %s %7s  %s\n" % (bpad("DOMAIN", 52), bpad("CLIENT", 16), "HITS", "LAST SEEN"))
+        out.write("%s %s %7s  %s\n" % (bpad("DOMAIN", 52), bpad("CLIENT", cw), "HITS", "LAST SEEN"))
     else:
         out.write("%s %7s  %s\n" % (bpad("DOMAIN", 52), "HITS", "LAST SEEN"))
     for r in rows:
         seen = fmt_epoch(str(r["last"]).split(".")[0])
         if byclient:
             out.write("%s %s %7s  %s\n"
-                      % (bpad(r["domain"], 52), bpad(r["client"] or "-", 16), r["hits"], seen))
+                      % (bpad(r["domain"], 52), bpad(r["client"] or "-", cw), r["hits"], seen))
         else:
             out.write("%s %7s  %s\n" % (bpad(r["domain"], 52), r["hits"], seen))
     ndom = len(set(r["domain"] for r in rows))
