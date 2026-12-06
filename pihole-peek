@@ -284,9 +284,15 @@ authenticate
 # --------------------------------------------------------------------------
 if [[ "$LIST_CLIENTS" == "1" ]]; then
     api_get "$API/stats/top_clients?count=1000&blocked=false" \
-        | jq -r '"CLIENT           NAME                           QUERIES",
-                 (.clients[] | [.ip, (if .name == "" then "-" else .name end), .count]
-                  | "\(.[0])\(" " * ([1, 17 - (.[0]|length)] | max))\(.[1])\(" " * ([1, 31 - (.[1]|length)] | max))\(.[2])")'
+        | jq -r '
+            # each column is as wide as its longest value and a space, 17 and
+            # 31 at the least, so a long name or an IPv6 address stays in line
+            def pad($s; $w): $s + " " * ($w - ($s|length));
+            [ .clients[] | [.ip, (if .name == "" then "-" else .name end), .count] ] as $c
+            | ([17, ($c[] | (.[0]|length) + 1)] | max) as $iw
+            | ([31, ($c[] | (.[1]|length) + 1)] | max) as $nw
+            | pad("CLIENT"; $iw) + pad("NAME"; $nw) + "QUERIES",
+              ($c[] | pad(.[0]; $iw) + pad(.[1]; $nw) + "\(.[2])")'
     exit 0
 fi
 
